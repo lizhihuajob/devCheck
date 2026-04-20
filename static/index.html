@@ -210,6 +210,10 @@
                 </div>
 
                 <div class="card flex-1 flex flex-col overflow-hidden">
+                    <div class="p-4 border-b" style="border-color: var(--border-color);">
+                        <h3 class="font-semibold">消息历史</h3>
+                    </div>
+                    
                     <div class="flex-1 overflow-y-auto p-4 scrollbar-thin" ref="messagesContainer">
                         <div 
                             v-if="messages.length === 0" 
@@ -277,14 +281,11 @@
                     <p class="text-sm" style="color: var(--text-secondary);">实时监控系统关键指标</p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- CPU 使用率 -->
                     <div class="card metric-card p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold">CPU 使用率</h3>
-                            <span class="text-3xl">💻</span>
-                        </div>
-                        <div class="text-4xl font-bold mb-4" :style="getUsageColor(systemInfo.cpu_usage)">
+                        <h3 class="text-lg font-semibold mb-3">CPU 使用率</h3>
+                        <div class="text-3xl font-bold mb-3" :style="getUsageColor(systemInfo.cpu_usage)">
                             {{ systemInfo.cpu_usage }}%
                         </div>
                         <div class="progress-bar h-3">
@@ -297,15 +298,9 @@
 
                     <!-- 内存使用 -->
                     <div class="card metric-card p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold">内存使用</h3>
-                            <span class="text-3xl">🧠</span>
-                        </div>
-                        <div class="text-4xl font-bold mb-2">
-                            {{ systemInfo.memory_used }} GB
-                        </div>
-                        <div class="text-sm mb-4" style="color: var(--text-secondary);">
-                            / {{ systemInfo.memory_total }} GB
+                        <h3 class="text-lg font-semibold mb-3">内存使用</h3>
+                        <div class="text-3xl font-bold mb-3" :style="getUsageColor(memoryPercent)">
+                            {{ systemInfo.memory_used }} / {{ systemInfo.memory_total }} GB
                         </div>
                         <div class="progress-bar h-3">
                             <div 
@@ -317,39 +312,36 @@
 
                     <!-- 网络上传 -->
                     <div class="card metric-card p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold">网络上传</h3>
-                            <span class="text-3xl">📤</span>
+                        <h3 class="text-lg font-semibold mb-3">网络上传</h3>
+                        <div class="text-3xl font-bold mb-3">
+                            {{ systemInfo.upload_speed }} KB/s
                         </div>
-                        <div class="text-4xl font-bold mb-2">
-                            {{ systemInfo.upload_speed }}
-                        </div>
-                        <div class="text-sm" style="color: var(--text-secondary);">
-                            KB/s
+                        <div class="progress-bar h-3">
+                            <div 
+                                class="progress-fill"
+                                style="width: 50%; background-color: #3b82f6;"
+                            ></div>
                         </div>
                     </div>
 
                     <!-- 网络下载 -->
                     <div class="card metric-card p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold">网络下载</h3>
-                            <span class="text-3xl">📥</span>
+                        <h3 class="text-lg font-semibold mb-3">网络下载</h3>
+                        <div class="text-3xl font-bold mb-3">
+                            {{ systemInfo.download_speed }} KB/s
                         </div>
-                        <div class="text-4xl font-bold mb-2">
-                            {{ systemInfo.download_speed }}
-                        </div>
-                        <div class="text-sm" style="color: var(--text-secondary);">
-                            KB/s
+                        <div class="progress-bar h-3">
+                            <div 
+                                class="progress-fill"
+                                style="width: 60%; background-color: #10b981;"
+                            ></div>
                         </div>
                     </div>
 
                     <!-- GPU 使用率 -->
                     <div class="card metric-card p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold">GPU 使用率</h3>
-                            <span class="text-3xl">🎮</span>
-                        </div>
-                        <div class="text-4xl font-bold mb-4" :style="getUsageColor(systemInfo.gpu_usage)">
+                        <h3 class="text-lg font-semibold mb-3">GPU 使用率</h3>
+                        <div class="text-3xl font-bold mb-3" :style="getUsageColor(systemInfo.gpu_usage)">
                             {{ systemInfo.gpu_usage === 'N/A' ? 'N/A' : systemInfo.gpu_usage + '%' }}
                         </div>
                         <div v-if="systemInfo.gpu_usage !== 'N/A'" class="progress-bar h-3">
@@ -358,22 +350,25 @@
                                 :style="{ width: systemInfo.gpu_usage + '%', backgroundColor: getProgressColor(systemInfo.gpu_usage) }"
                             ></div>
                         </div>
-                        <div v-else class="text-sm" style="color: var(--text-secondary);">
-                            未检测到 GPU
+                        <div v-else class="progress-bar h-3">
+                            <div class="progress-fill" style="width: 0%;"></div>
                         </div>
                     </div>
 
                     <!-- GPU 显存 -->
                     <div class="card metric-card p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-lg font-semibold">GPU 显存</h3>
-                            <span class="text-3xl">💾</span>
-                        </div>
-                        <div class="text-4xl font-bold mb-2">
+                        <h3 class="text-lg font-semibold mb-3">GPU 显存</h3>
+                        <div class="text-3xl font-bold mb-3">
                             {{ systemInfo.gpu_memory === 'N/A' ? 'N/A' : systemInfo.gpu_memory }}
                         </div>
-                        <div v-if="systemInfo.gpu_memory === 'N/A'" class="text-sm" style="color: var(--text-secondary);">
-                            未检测到 GPU
+                        <div v-if="systemInfo.gpu_memory !== 'N/A'" class="progress-bar h-3">
+                            <div 
+                                class="progress-fill"
+                                style="width: 50%; background-color: #8b5cf6;"
+                            ></div>
+                        </div>
+                        <div v-else class="progress-bar h-3">
+                            <div class="progress-fill" style="width: 0%;"></div>
                         </div>
                     </div>
                 </div>
@@ -641,10 +636,21 @@
                     }
                 });
 
+                const requestNotificationPermission = () => {
+                    if ('Notification' in window) {
+                        if (Notification.permission === 'default') {
+                            Notification.requestPermission().then(permission => {
+                                console.log('通知权限:', permission);
+                            });
+                        }
+                    }
+                };
+
                 onMounted(() => {
                     loadSettings();
                     loadMessages();
                     updateSystemInfo();
+                    requestNotificationPermission();
 
                     setInterval(updateSystemInfo, 2000);
 
