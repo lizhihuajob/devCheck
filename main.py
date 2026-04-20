@@ -1,11 +1,16 @@
 import webview
 import psutil
-import GPUtil
 import time
 import threading
 from datetime import datetime
 import json
 import os
+
+try:
+    import GPUtil
+    GPU_AVAILABLE = True
+except ImportError:
+    GPU_AVAILABLE = False
 
 
 class JSAPI:
@@ -33,18 +38,22 @@ class JSAPI:
             download_speed = (current_stats.bytes_recv - self.network_stats.bytes_recv) / 1024
             self.network_stats = current_stats
             
-            try:
-                gpus = GPUtil.getGPUs()
-                if gpus:
-                    gpu = gpus[0]
-                    gpu_usage = round(gpu.load * 100, 1)
-                    gpu_memory_used = round(gpu.memoryUsed / 1024, 2)
-                    gpu_memory_total = round(gpu.memoryTotal / 1024, 2)
-                    gpu_memory = f"{gpu_memory_used} / {gpu_memory_total} GB"
-                else:
+            if GPU_AVAILABLE:
+                try:
+                    gpus = GPUtil.getGPUs()
+                    if gpus:
+                        gpu = gpus[0]
+                        gpu_usage = round(gpu.load * 100, 1)
+                        gpu_memory_used = round(gpu.memoryUsed / 1024, 2)
+                        gpu_memory_total = round(gpu.memoryTotal / 1024, 2)
+                        gpu_memory = f"{gpu_memory_used} / {gpu_memory_total} GB"
+                    else:
+                        gpu_usage = "N/A"
+                        gpu_memory = "N/A"
+                except:
                     gpu_usage = "N/A"
                     gpu_memory = "N/A"
-            except:
+            else:
                 gpu_usage = "N/A"
                 gpu_memory = "N/A"
             
