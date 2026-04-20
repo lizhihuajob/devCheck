@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>系统监控与聊天应用</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <style>
@@ -164,9 +165,44 @@
         .scrollbar-thin::-webkit-scrollbar-thumb:hover {
             background: var(--text-primary);
         }
+
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 9999;
+            transform: translateX(400px);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .notification-toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .notification-toast .title {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .notification-toast .body {
+            font-size: 14px;
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body class="h-screen overflow-hidden">
+    <div id="notification-toast" class="notification-toast">
+        <div class="title" id="notification-title"></div>
+        <div class="body" id="notification-body"></div>
+    </div>
+    
     <div id="app" class="flex h-full">
         <!-- 侧边栏 -->
         <div class="sidebar w-64 flex-shrink-0 p-4 flex flex-col">
@@ -613,15 +649,32 @@
                 };
 
                 window.showNotification = (title, body) => {
+                    let useBrowserNotification = false;
+                    
                     if ('Notification' in window) {
                         if (Notification.permission === 'granted') {
-                            new Notification(title, { body: body });
-                        } else if (Notification.permission !== 'denied') {
-                            Notification.requestPermission().then(permission => {
-                                if (permission === 'granted') {
-                                    new Notification(title, { body: body });
-                                }
-                            });
+                            try {
+                                new Notification(title, { body: body });
+                                useBrowserNotification = true;
+                            } catch (e) {
+                                console.log('浏览器通知失败，使用界面通知:', e);
+                            }
+                        }
+                    }
+                    
+                    if (!useBrowserNotification) {
+                        const toast = document.getElementById('notification-toast');
+                        const titleEl = document.getElementById('notification-title');
+                        const bodyEl = document.getElementById('notification-body');
+                        
+                        if (toast && titleEl && bodyEl) {
+                            titleEl.textContent = title;
+                            bodyEl.textContent = body;
+                            toast.classList.add('show');
+                            
+                            setTimeout(() => {
+                                toast.classList.remove('show');
+                            }, 3000);
                         }
                     }
                 };
