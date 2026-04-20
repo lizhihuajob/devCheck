@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统监控与聊天应用</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f3f4f6;
+            --bg-tertiary: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #d1d5db;
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+        }
+
+        .dark-mode {
+            --bg-primary: #1f2937;
+            --bg-secondary: #111827;
+            --bg-tertiary: #374151;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border-color: #4b5563;
+            --primary-color: #60a5fa;
+            --primary-hover: #3b82f6;
+        }
+
+        body {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar {
+            background-color: var(--bg-primary);
+            border-right: 1px solid var(--border-color);
+        }
+
+        .nav-item {
+            transition: all 0.2s ease;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-tertiary);
+        }
+
+        .nav-item.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .card {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-user {
+            background-color: var(--primary-color);
+            color: white;
+            margin-left: auto;
+        }
+
+        .message-system {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .input-field {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            background-color: var(--bg-tertiary);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background-color: var(--primary-color);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active::after {
+            left: 26px;
+        }
+
+        .metric-card {
+            transition: transform 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .progress-bar {
+            background-color: var(--bg-tertiary);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.5s ease;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: var(--text-secondary);
+            border-radius: 3px;
+        }
+
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: var(--text-primary);
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden">
+    <div id="app" class="flex h-full">
+        <!-- 侧边栏 -->
+        <div class="sidebar w-64 flex-shrink-0 p-4 flex flex-col">
+            <div class="mb-8">
+                <h1 class="text-2xl font-bold" style="color: var(--primary-color);">系统监控</h1>
+                <p class="text-sm" style="color: var(--text-secondary);">桌面监控与聊天应用</p>
+            </div>
+            
+            <nav class="flex-1 space-y-2">
+                <div 
+                    v-for="item in navItems" 
+                    :key="item.id"
+                    class="nav-item flex items-center px-4 py-3 rounded-lg cursor-pointer"
+                    :class="{ active: currentTab === item.id }"
+                    @click="currentTab = item.id"
+                >
+                    <span class="mr-3 text-xl">{{ item.icon }}</span>
+                    <span class="font-medium">{{ item.label }}</span>
+                </div>
+            </nav>
+            
+            <div class="mt-auto pt-4 border-t" style="border-color: var(--border-color);">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm" style="color: var(--text-secondary);">主题模式</span>
+                    <div 
+                        class="toggle-switch"
+                        :class="{ active: settings.dark_mode }"
+                        @click="toggleDarkMode"
+                    ></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="flex-1 overflow-hidden">
+            <!-- 聊天模块 -->
+            <div v-if="currentTab === 'chat'" class="h-full flex flex-col p-4">
+                <div class="card p-4 mb-4">
+                    <h2 class="text-xl font-bold">聊天对话</h2>
+                    <p class="text-sm" style="color: var(--text-secondary);">与系统助手进行对话</p>
+                </div>
+
+                <div class="card flex-1 flex flex-col overflow-hidden">
+                    <div class="flex-1 overflow-y-auto p-4 scrollbar-thin" ref="messagesContainer">
+                        <div 
+                            v-if="messages.length === 0" 
+                            class="flex flex-col items-center justify-center h-full"
+                            style="color: var(--text-secondary);"
+                        >
+                            <span class="text-6xl mb-4">💬</span>
+                            <p class="text-lg">开始一段对话吧！</p>
+                            <p class="text-sm mt-2">发送消息后，系统会自动回复</p>
+                        </div>
+                        
+                        <div 
+                            v-else
+                            class="space-y-4"
+                        >
+                            <div 
+                                v-for="(message, index) in messages" 
+                                :key="index"
+                                class="flex"
+                            >
+                                <div 
+                                    class="max-w-[70%] rounded-2xl px-4 py-3"
+                                    :class="message.sender === 'user' ? 'message-user' : 'message-system'"
+                                >
+                                    <div class="flex items-center mb-1">
+                                        <span class="text-xs font-medium">
+                                            {{ message.sender === 'user' ? '我' : '系统' }}
+                                        </span>
+                                        <span class="text-xs ml-2" style="opacity: 0.7;">
+                                            {{ message.timestamp }}
+                                        </span>
+                                    </div>
+                                    <div class="text-sm">{{ message.content }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 border-t" style="border-color: var(--border-color);">
+                        <div class="flex space-x-3">
+                            <input 
+                                type="text" 
+                                v-model="inputMessage"
+                                class="input-field flex-1 px-4 py-3 rounded-xl"
+                                placeholder="输入消息..."
+                                @keyup.enter="sendMessage"
+                                ref="messageInput"
+                            />
+                            <button 
+                                class="btn-primary px-6 py-3 rounded-xl font-medium"
+                                @click="sendMessage"
+                                :disabled="!inputMessage.trim()"
+                            >
+                                发送
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统监控模块 -->
+            <div v-else-if="currentTab === 'monitor'" class="h-full overflow-y-auto p-4">
+                <div class="card p-4 mb-6">
+                    <h2 class="text-xl font-bold">系统监控</h2>
+                    <p class="text-sm" style="color: var(--text-secondary);">实时监控系统关键指标</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- CPU 使用率 -->
+                    <div class="card metric-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">CPU 使用率</h3>
+                            <span class="text-3xl">💻</span>
+                        </div>
+                        <div class="text-4xl font-bold mb-4" :style="getUsageColor(systemInfo.cpu_usage)">
+                            {{ systemInfo.cpu_usage }}%
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div 
+                                class="progress-fill"
+                                :style="{ width: systemInfo.cpu_usage + '%', backgroundColor: getProgressColor(systemInfo.cpu_usage) }"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <!-- 内存使用 -->
+                    <div class="card metric-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">内存使用</h3>
+                            <span class="text-3xl">🧠</span>
+                        </div>
+                        <div class="text-4xl font-bold mb-2">
+                            {{ systemInfo.memory_used }} GB
+                        </div>
+                        <div class="text-sm mb-4" style="color: var(--text-secondary);">
+                            / {{ systemInfo.memory_total }} GB
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div 
+                                class="progress-fill"
+                                :style="{ width: memoryPercent + '%', backgroundColor: getProgressColor(memoryPercent) }"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <!-- 网络上传 -->
+                    <div class="card metric-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">网络上传</h3>
+                            <span class="text-3xl">📤</span>
+                        </div>
+                        <div class="text-4xl font-bold mb-2">
+                            {{ systemInfo.upload_speed }}
+                        </div>
+                        <div class="text-sm" style="color: var(--text-secondary);">
+                            KB/s
+                        </div>
+                    </div>
+
+                    <!-- 网络下载 -->
+                    <div class="card metric-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">网络下载</h3>
+                            <span class="text-3xl">📥</span>
+                        </div>
+                        <div class="text-4xl font-bold mb-2">
+                            {{ systemInfo.download_speed }}
+                        </div>
+                        <div class="text-sm" style="color: var(--text-secondary);">
+                            KB/s
+                        </div>
+                    </div>
+
+                    <!-- GPU 使用率 -->
+                    <div class="card metric-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">GPU 使用率</h3>
+                            <span class="text-3xl">🎮</span>
+                        </div>
+                        <div class="text-4xl font-bold mb-4" :style="getUsageColor(systemInfo.gpu_usage)">
+                            {{ systemInfo.gpu_usage === 'N/A' ? 'N/A' : systemInfo.gpu_usage + '%' }}
+                        </div>
+                        <div v-if="systemInfo.gpu_usage !== 'N/A'" class="progress-bar h-3">
+                            <div 
+                                class="progress-fill"
+                                :style="{ width: systemInfo.gpu_usage + '%', backgroundColor: getProgressColor(systemInfo.gpu_usage) }"
+                            ></div>
+                        </div>
+                        <div v-else class="text-sm" style="color: var(--text-secondary);">
+                            未检测到 GPU
+                        </div>
+                    </div>
+
+                    <!-- GPU 显存 -->
+                    <div class="card metric-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">GPU 显存</h3>
+                            <span class="text-3xl">💾</span>
+                        </div>
+                        <div class="text-4xl font-bold mb-2">
+                            {{ systemInfo.gpu_memory === 'N/A' ? 'N/A' : systemInfo.gpu_memory }}
+                        </div>
+                        <div v-if="systemInfo.gpu_memory === 'N/A'" class="text-sm" style="color: var(--text-secondary);">
+                            未检测到 GPU
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 设置模块 -->
+            <div v-else-if="currentTab === 'settings'" class="h-full overflow-y-auto p-4">
+                <div class="card p-4 mb-6">
+                    <h2 class="text-xl font-bold">设置</h2>
+                    <p class="text-sm" style="color: var(--text-secondary);">应用程序设置</p>
+                </div>
+
+                <div class="card p-6 space-y-6">
+                    <!-- 主题设置 -->
+                    <div class="flex items-center justify-between py-4 border-b" style="border-color: var(--border-color);">
+                        <div>
+                            <h3 class="font-semibold text-lg">深色模式</h3>
+                            <p class="text-sm mt-1" style="color: var(--text-secondary);">切换应用的浅色/深色主题</p>
+                        </div>
+                        <div 
+                            class="toggle-switch"
+                            :class="{ active: settings.dark_mode }"
+                            @click="toggleDarkMode"
+                        ></div>
+                    </div>
+
+                    <!-- 通知设置 -->
+                    <div class="flex items-center justify-between py-4 border-b" style="border-color: var(--border-color);">
+                        <div>
+                            <h3 class="font-semibold text-lg">系统通知</h3>
+                            <p class="text-sm mt-1" style="color: var(--text-secondary);">启用后，收到新消息时将显示系统通知</p>
+                        </div>
+                        <div 
+                            class="toggle-switch"
+                            :class="{ active: settings.notifications_enabled }"
+                            @click="toggleNotifications"
+                        ></div>
+                    </div>
+
+                    <!-- 关于 -->
+                    <div class="py-4">
+                        <h3 class="font-semibold text-lg mb-4">关于应用</h3>
+                        <div class="space-y-3 text-sm" style="color: var(--text-secondary);">
+                            <p><strong style="color: var(--text-primary);">应用名称：</strong>系统监控与聊天应用</p>
+                            <p><strong style="color: var(--text-primary);">版本：</strong>1.0.0</p>
+                            <p><strong style="color: var(--text-primary);">技术栈：</strong>Python + PyWebview + Vue.js 3 + Tailwind CSS</p>
+                            <p><strong style="color: var(--text-primary);">描述：</strong>一个跨平台的桌面应用，集成了聊天对话、系统监控和设置功能。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+
+        createApp({
+            setup() {
+                const currentTab = ref('chat');
+                const messages = ref([]);
+                const inputMessage = ref('');
+                const messagesContainer = ref(null);
+                const messageInput = ref(null);
+                
+                const settings = ref({
+                    dark_mode: false,
+                    notifications_enabled: true
+                });
+
+                const systemInfo = ref({
+                    cpu_usage: 0,
+                    memory_used: 0,
+                    memory_total: 0,
+                    upload_speed: 0,
+                    download_speed: 0,
+                    gpu_usage: 'N/A',
+                    gpu_memory: 'N/A'
+                });
+
+                const navItems = [
+                    { id: 'chat', label: '聊天对话', icon: '💬' },
+                    { id: 'monitor', label: '系统监控', icon: '📊' },
+                    { id: 'settings', label: '设置', icon: '⚙️' }
+                ];
+
+                const memoryPercent = computed(() => {
+                    if (systemInfo.value.memory_total > 0) {
+                        return Math.round((systemInfo.value.memory_used / systemInfo.value.memory_total) * 100);
+                    }
+                    return 0;
+                });
+
+                const getUsageColor = (value) => {
+                    if (value === 'N/A') return {};
+                    if (value >= 80) return { color: '#ef4444' };
+                    if (value >= 50) return { color: '#f59e0b' };
+                    return { color: '#10b981' };
+                };
+
+                const getProgressColor = (value) => {
+                    if (value >= 80) return '#ef4444';
+                    if (value >= 50) return '#f59e0b';
+                    return '#10b981';
+                };
+
+                const scrollToBottom = () => {
+                    nextTick(() => {
+                        if (messagesContainer.value) {
+                            messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight;
+                        }
+                    });
+                };
+
+                const sendMessage = () => {
+                    if (!inputMessage.value.trim()) return;
+
+                    if (window.pywebview && window.pywebview.api) {
+                        window.pywebview.api.send_message(inputMessage.value).then(result => {
+                            const response = JSON.parse(result);
+                            if (response.success) {
+                                messages.value.push(response.message);
+                                inputMessage.value = '';
+                                scrollToBottom();
+                            }
+                        });
+                    } else {
+                        const timestamp = new Date().toLocaleString('zh-CN', {
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: false
+                        }).replace(/\//g, '-');
+
+                        const userMsg = {
+                            sender: 'user',
+                            content: inputMessage.value,
+                            timestamp: timestamp
+                        };
+                        messages.value.push(userMsg);
+                        inputMessage.value = '';
+                        scrollToBottom();
+
+                        setTimeout(() => {
+                            const replyTimestamp = new Date().toLocaleString('zh-CN', {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                            }).replace(/\//g, '-');
+
+                            const systemMsg = {
+                                sender: 'system',
+                                content: `收到：${userMsg.content}`,
+                                timestamp: replyTimestamp
+                            };
+                            messages.value.push(systemMsg);
+                            scrollToBottom();
+                        }, 1000);
+                    }
+                };
+
+                const toggleDarkMode = () => {
+                    settings.value.dark_mode = !settings.value.dark_mode;
+                    updateTheme();
+
+                    if (window.pywebview && window.pywebview.api) {
+                        window.pywebview.api.toggle_dark_mode(settings.value.dark_mode);
+                    }
+                };
+
+                const toggleNotifications = () => {
+                    settings.value.notifications_enabled = !settings.value.notifications_enabled;
+
+                    if (window.pywebview && window.pywebview.api) {
+                        window.pywebview.api.toggle_notifications(settings.value.notifications_enabled);
+                    }
+                };
+
+                const updateTheme = () => {
+                    if (settings.value.dark_mode) {
+                        document.documentElement.classList.add('dark-mode');
+                    } else {
+                        document.documentElement.classList.remove('dark-mode');
+                    }
+                };
+
+                const loadSettings = () => {
+                    if (window.pywebview && window.pywebview.api) {
+                        window.pywebview.api.get_settings().then(result => {
+                            const response = JSON.parse(result);
+                            if (!response.error) {
+                                settings.value = response;
+                                updateTheme();
+                            }
+                        });
+                    }
+                };
+
+                const loadMessages = () => {
+                    if (window.pywebview && window.pywebview.api) {
+                        window.pywebview.api.get_messages().then(result => {
+                            const response = JSON.parse(result);
+                            if (response.success) {
+                                messages.value = response.messages;
+                                scrollToBottom();
+                            }
+                        });
+                    }
+                };
+
+                const updateSystemInfo = () => {
+                    if (window.pywebview && window.pywebview.api) {
+                        window.pywebview.api.get_system_info().then(result => {
+                            const response = JSON.parse(result);
+                            if (!response.error) {
+                                systemInfo.value = response;
+                            }
+                        });
+                    } else {
+                        systemInfo.value = {
+                            cpu_usage: Math.floor(Math.random() * 100),
+                            memory_used: (Math.random() * 16).toFixed(2),
+                            memory_total: 16,
+                            upload_speed: (Math.random() * 1000).toFixed(2),
+                            download_speed: (Math.random() * 5000).toFixed(2),
+                            gpu_usage: Math.floor(Math.random() * 100),
+                            gpu_memory: `${(Math.random() * 4).toFixed(2)} / 8 GB`
+                        };
+                    }
+                };
+
+                window.addMessage = (message) => {
+                    messages.value.push(message);
+                    scrollToBottom();
+                };
+
+                window.showNotification = (title, body) => {
+                    if ('Notification' in window) {
+                        if (Notification.permission === 'granted') {
+                            new Notification(title, { body: body });
+                        } else if (Notification.permission !== 'denied') {
+                            Notification.requestPermission().then(permission => {
+                                if (permission === 'granted') {
+                                    new Notification(title, { body: body });
+                                }
+                            });
+                        }
+                    }
+                };
+
+                watch(currentTab, (newTab) => {
+                    if (newTab === 'chat') {
+                        nextTick(() => {
+                            if (messageInput.value) {
+                                messageInput.value.focus();
+                            }
+                        });
+                    }
+                });
+
+                onMounted(() => {
+                    loadSettings();
+                    loadMessages();
+                    updateSystemInfo();
+
+                    setInterval(updateSystemInfo, 2000);
+
+                    if (messageInput.value) {
+                        messageInput.value.focus();
+                    }
+                });
+
+                return {
+                    currentTab,
+                    navItems,
+                    messages,
+                    inputMessage,
+                    messagesContainer,
+                    messageInput,
+                    settings,
+                    systemInfo,
+                    memoryPercent,
+                    sendMessage,
+                    toggleDarkMode,
+                    toggleNotifications,
+                    getUsageColor,
+                    getProgressColor
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
