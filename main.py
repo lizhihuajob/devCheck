@@ -13,9 +13,9 @@ except ImportError:
     GPU_AVAILABLE = False
 
 
-class JSAPI:
-    def __init__(self, window):
-        self.window = window
+class JSApi:
+    def __init__(self):
+        self.window = None
         self.messages = []
         self.notifications_enabled = True
         self.dark_mode = False
@@ -24,6 +24,9 @@ class JSAPI:
 
     def _init_network_stats(self):
         self.network_stats = psutil.net_io_counters()
+
+    def set_window(self, window):
+        self.window = window
 
     def get_system_info(self):
         try:
@@ -91,10 +94,11 @@ class JSAPI:
                     "timestamp": reply_timestamp
                 }
                 self.messages.append(system_message)
-                self.window.evaluate_js(f'window.addMessage({json.dumps(system_message)})')
-                
-                if self.notifications_enabled:
-                    self.window.evaluate_js('window.showNotification("新消息", "系统已回复您的消息")')
+                if self.window:
+                    self.window.evaluate_js(f'window.addMessage({json.dumps(system_message)})')
+                    
+                    if self.notifications_enabled:
+                        self.window.evaluate_js('window.showNotification("新消息", "系统已回复您的消息")')
             
             thread = threading.Thread(target=auto_reply)
             thread.daemon = True
@@ -143,17 +147,19 @@ class JSAPI:
 def main():
     html_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "index.html")
     
+    js_api = JSApi()
+    
     window = webview.create_window(
         title="系统监控与聊天应用",
         url=html_path,
         width=1200,
         height=800,
         resizable=True,
-        min_size=(800, 600)
+        min_size=(800, 600),
+        js_api=js_api
     )
     
-    js_api = JSAPI(window)
-    window.expose(js_api)
+    js_api.set_window(window)
     
     webview.start(debug=True)
 
